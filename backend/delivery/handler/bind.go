@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -69,4 +70,10 @@ func fieldRule(fe validator.FieldError) string {
 	default:
 		return "is invalid"
 	}
+}
+
+func pageFromQuery(c *gin.Context) shared.Page {
+	number, _ := strconv.Atoi(c.Query("page"))
+	size, _ := strconv.Atoi(c.Query("page_size"))
+	return shared.NewPage(number, size)
 }
