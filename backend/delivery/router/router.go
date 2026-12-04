@@ -21,6 +21,7 @@ type Deps struct {
 	CheckIn    *handler.CheckInHandler
 	Finance    *handler.FinanceHandler
 	Payout     *handler.PayoutHandler
+	Dashboard  *handler.DashboardHandler
 }
 
 func New(d Deps) *gin.Engine {
@@ -35,6 +36,7 @@ func New(d Deps) *gin.Engine {
 
 	authed := api.Group("", middleware.Authenticate(d.Verifier))
 	authed.GET("/auth/me/", d.Auth.Me)
+	authed.GET("/dashboard/", d.Dashboard.Get)
 
 	authed.GET("/events/", d.Event.List)
 	authed.GET("/events/:id/", d.Event.Get)
