@@ -58,6 +58,14 @@ func (e *Event) Cancel() error {
 	return nil
 }
 
+func (e *Event) ManagedBy(p Principal) bool {
+	return p.Role == RoleAdmin || e.OrganizerID == p.UserID
+}
+
+func (e *Event) VisibleTo(p Principal) bool {
+	return e.Status == EventPublished || e.ManagedBy(p)
+}
+
 func (e *Event) ValidateSchedule() error {
 	if !e.EndsAt.After(e.StartsAt) {
 		return shared.Invalid("ends_at must be after starts_at")
