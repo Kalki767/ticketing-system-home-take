@@ -17,7 +17,7 @@ func Migrate(url string) error {
 	if err != nil {
 		return fmt.Errorf("load migrations: %w", err)
 	}
-	m, err := migrate.NewWithSourceInstance("iofs", src, strings.Replace(url, "postgres://", "pgx5://", 1))
+	m, err := migrate.NewWithSourceInstance("iofs", src, driverURL(url))
 	if err != nil {
 		return fmt.Errorf("init migrator: %w", err)
 	}
@@ -27,4 +27,12 @@ func Migrate(url string) error {
 		return fmt.Errorf("apply migrations: %w", err)
 	}
 	return nil
+}
+
+func driverURL(url string) string {
+	_, rest, found := strings.Cut(url, "://")
+	if !found {
+		return url
+	}
+	return "pgx5://" + rest
 }
