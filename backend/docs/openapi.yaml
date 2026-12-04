@@ -5,6 +5,7 @@ info:
   description: >
     REST API for events, ticket sales (online and point of sale), QR tickets, check-in, ledger and payouts.
     All money amounts are integer cents. Every endpoint except health, register and login needs a bearer token.
+    Requests are rate limited per client IP (300 per minute, 10 per minute for register and login); excess requests get 429.
 servers:
   - url: /
 security:
@@ -399,6 +400,12 @@ paths:
       parameters: [{$ref: "#/components/parameters/Page"}, {$ref: "#/components/parameters/PageSize"}]
       responses:
         "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/TransactionPage"}}}}
+  /api/organizer/transactions/export/:
+    get:
+      tags: [Organizer]
+      summary: Export the full ledger as CSV (amounts in currency units, fees and payouts negative)
+      responses:
+        "200": {description: CSV file, content: {text/csv: {schema: {type: string}}}}
   /api/organizer/payout-accounts/:
     get:
       tags: [Organizer]
@@ -487,6 +494,12 @@ paths:
       parameters: [{$ref: "#/components/parameters/Page"}, {$ref: "#/components/parameters/PageSize"}]
       responses:
         "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/OrganizerBalancePage"}}}}
+  /api/admin/balances/export/:
+    get:
+      tags: [Admin]
+      summary: Export every organizer's financial summary as CSV
+      responses:
+        "200": {description: CSV file, content: {text/csv: {schema: {type: string}}}}
   /api/admin/settings/:
     get:
       tags: [Admin]
@@ -571,7 +584,7 @@ components:
         error:
           type: object
           properties:
-            code: {type: string, enum: [invalid_request, unauthorized, forbidden, not_found, conflict, internal_error]}
+            code: {type: string, enum: [invalid_request, unauthorized, forbidden, not_found, conflict, rate_limited, internal_error]}
             message: {type: string}
     User:
       type: object

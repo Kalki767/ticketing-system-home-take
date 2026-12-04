@@ -157,6 +157,13 @@ All endpoints except `health`, `auth/register`, `auth/register-organizer` and `a
 `Authorization: Bearer <token>`. Errors share one shape: `{"error": {"code": "...", "message": "..."}}`.
 List endpoints accept `page` and `page_size` (default 20, max 100).
 
+- **Rate limiting:** in-memory, per client IP: 300 requests per minute overall and 10 per minute on login and registration.
+  Excess requests get `429` with a `Retry-After` header. `X-Forwarded-For` is trusted only from private network ranges
+  (the bundled nginx and Render's private network). The limiter is per API instance, so scaling out would need a shared store.
+- **CSV export:** `GET /api/organizer/transactions/export/` (organizer ledger) and `GET /api/admin/balances/export/`
+  (all organizers). Both are also available as "Export CSV" buttons on the Finance pages. Text cells that could be read
+  as spreadsheet formulas are escaped.
+
 ## Deployment
 
 **Render (included).** `render.yaml` defines the database, the API and the frontend. In Render choose
@@ -183,4 +190,5 @@ reverse proxy (Caddy or nginx) in front of port 3000.
 - Event images are URLs, not uploads.
 - Search is a case-insensitive substring match on the title; date filters use UTC dates.
 - Migrations are forward-only (no down scripts).
-- Not implemented yet: rate limiting, CSV export of reports, email notifications.
+- Rate limiting is in-memory and per instance; CSV export covers the two financial reports only.
+- Not implemented: email notifications.
