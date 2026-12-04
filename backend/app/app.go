@@ -8,6 +8,7 @@ import (
 
 	"ticketing/application/auth"
 	"ticketing/application/booking"
+	"ticketing/application/checkin"
 	"ticketing/application/event"
 	"ticketing/application/organizer"
 	"ticketing/application/staff"
@@ -35,12 +36,14 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 	payments := repository.NewPaymentRepository(pool)
 	tickets := repository.NewTicketRepository(pool)
 	staffAccounts := repository.NewStaffRepository(pool)
+	checkIns := repository.NewCheckInRepository(pool)
 
 	authService := auth.NewService(users, security.PasswordHasher{}, tokens)
 	organizerService := organizer.NewService(organizers, users, authService, tx)
 	eventService := event.NewService(events)
 	ticketTypeService := tickettype.NewService(events, ticketTypes)
 	staffService := staff.NewService(staffAccounts, events, authService, tx)
+	checkInService := checkin.NewService(tickets, events, staffAccounts, checkIns)
 	ticketService := ticket.NewService(tickets, qrcode.Renderer{})
 	bookingService := booking.NewService(events, ticketTypes, bookings, payments, tickets, staffAccounts, tx)
 
@@ -54,5 +57,6 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 		Ticket:     handler.NewTicketHandler(ticketService),
 		Staff:      handler.NewStaffHandler(staffService),
 		POS:        handler.NewPOSHandler(bookingService),
+		CheckIn:    handler.NewCheckInHandler(checkInService),
 	})
 }
