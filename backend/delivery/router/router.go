@@ -9,10 +9,11 @@ import (
 )
 
 type Deps struct {
-	Verifier  middleware.TokenVerifier
-	Auth      *handler.AuthHandler
-	Organizer *handler.OrganizerHandler
-	Event     *handler.EventHandler
+	Verifier   middleware.TokenVerifier
+	Auth       *handler.AuthHandler
+	Organizer  *handler.OrganizerHandler
+	Event      *handler.EventHandler
+	TicketType *handler.TicketTypeHandler
 }
 
 func New(d Deps) *gin.Engine {
@@ -33,6 +34,9 @@ func New(d Deps) *gin.Engine {
 	authed.POST("/events/", middleware.RequireRole(domain.RoleOrganizer), d.Event.Create)
 	authed.PATCH("/events/:id/", middleware.RequireRole(domain.RoleOrganizer), d.Event.Update)
 	authed.POST("/events/:id/publish/", middleware.RequireRole(domain.RoleOrganizer), d.Event.Publish)
+	authed.GET("/events/:id/ticket-types/", d.TicketType.List)
+	authed.POST("/events/:id/ticket-types/", middleware.RequireRole(domain.RoleOrganizer), d.TicketType.Create)
+	authed.PATCH("/ticket-types/:id/", middleware.RequireRole(domain.RoleOrganizer), d.TicketType.Update)
 	authed.POST("/events/:id/cancel/", middleware.RequireRole(domain.RoleOrganizer, domain.RoleAdmin), d.Event.Cancel)
 
 	organizer := authed.Group("/organizer", middleware.RequireRole(domain.RoleOrganizer))
