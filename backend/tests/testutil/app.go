@@ -33,7 +33,7 @@ func NewApp(t *testing.T, pool *pgxpool.Pool) *App {
 	gin.SetMode(gin.TestMode)
 	gin.DefaultWriter = io.Discard
 	resetTables(t, pool)
-	return &App{Engine: app.NewRouter(pool, "test-secret"), Pool: pool}
+	return &App{Engine: app.NewRouter(pool, "test-secret", app.Options{}), Pool: pool}
 }
 
 func (a *App) Request(t *testing.T, method, path, token string, body any) *Result {

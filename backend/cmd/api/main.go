@@ -31,5 +31,5 @@ func run() error {
 	}
 	defer pool.Close()
 
-	return app.NewRouter(pool, cfg.JWTSecret).Run(":" + cfg.Port)
+	return app.NewRouter(pool, cfg.JWTSecret, app.Options{RateLimit: true}).Run(":" + cfg.Port)
 }

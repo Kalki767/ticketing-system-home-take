@@ -18,6 +18,7 @@ import (
 	"ticketing/application/ticket"
 	"ticketing/application/tickettype"
 	"ticketing/delivery/handler"
+	"ticketing/delivery/middleware"
 	"ticketing/delivery/router"
 	"ticketing/infrastructure/database"
 	"ticketing/infrastructure/qrcode"
@@ -25,9 +26,17 @@ import (
 	"ticketing/infrastructure/security"
 )
 
-const tokenTTL = 24 * time.Hour
+const (
+	tokenTTL     = 24 * time.Hour
+	generalLimit = 300
+	authLimit    = 10
+)
 
-func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
+type Options struct {
+	RateLimit bool
+}
+
+func NewRouter(pool *pgxpool.Pool, jwtSecret string, opts Options) *gin.Engine {
 	tx := database.NewTxManager(pool)
 	tokens := security.NewTokenService(jwtSecret, tokenTTL)
 
@@ -60,7 +69,7 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 		Tickets: tickets, Staff: staffAccounts, Sales: financeService, Tx: tx,
 	})
 
-	return router.New(router.Deps{
+	deps := router.Deps{
 		Verifier:   tokens,
 		Auth:       handler.NewAuthHandler(authService),
 		Organizer:  handler.NewOrganizerHandler(organizerService),
@@ -74,5 +83,10 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 		Finance:    handler.NewFinanceHandler(financeService),
 		Payout:     handler.NewPayoutHandler(payoutService),
 		Dashboard:  handler.NewDashboardHandler(dashboardService),
-	})
+	}
+	if opts.RateLimit {
+		deps.GeneralLimit = middleware.RateLimit(generalLimit, time.Minute)
+		deps.AuthLimit = middleware.RateLimit(authLimit, time.Minute)
+	}
+	return router.New(deps)
 }

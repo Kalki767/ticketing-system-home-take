@@ -22,19 +22,37 @@ type Deps struct {
 	Finance    *handler.FinanceHandler
 	Payout     *handler.PayoutHandler
 	Dashboard  *handler.DashboardHandler
+
+	// Optional rate limiters; nil disables them.
+	GeneralLimit gin.HandlerFunc
+	AuthLimit    gin.HandlerFunc
 }
+
+func orPass(h gin.HandlerFunc) gin.HandlerFunc {
+	if h == nil {
+		return func(c *gin.Context) { c.Next() }
+	}
+	return h
+}
+
+// Private ranges cover the reverse proxy in front of the API, so X-Forwarded-For identifies the real client.
+var trustedProxies = []string{"127.0.0.1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}
 
 func New(d Deps) *gin.Engine {
 	r := gin.New()
+	_ = r.SetTrustedProxies(trustedProxies)
 	r.Use(gin.Logger(), gin.Recovery())
 
 	api := r.Group("/api")
 	api.GET("/health/", handler.Health)
 	api.GET("/docs/", handler.SwaggerUI)
 	api.GET("/docs/openapi.yaml", handler.OpenAPISpec)
-	api.POST("/auth/register/", d.Auth.Register)
-	api.POST("/auth/register-organizer/", d.Organizer.Register)
-	api.POST("/auth/login/", d.Auth.Login)
+
+	api.Use(orPass(d.GeneralLimit))
+	public := api.Group("/auth", orPass(d.AuthLimit))
+	public.POST("/register/", d.Auth.Register)
+	public.POST("/register-organizer/", d.Organizer.Register)
+	public.POST("/login/", d.Auth.Login)
 
 	authed := api.Group("", middleware.Authenticate(d.Verifier))
 	authed.GET("/auth/me/", d.Auth.Me)

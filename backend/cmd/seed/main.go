@@ -55,7 +55,7 @@ func run() error {
 
 	gin.SetMode(gin.ReleaseMode)
 	gin.DefaultWriter = io.Discard
-	a := &api{engine: app.NewRouter(pool, cfg.JWTSecret)}
+	a := &api{engine: app.NewRouter(pool, cfg.JWTSecret, app.Options{})}
 	loadDemoData(a)
 	if a.err != nil {
 		return a.err
