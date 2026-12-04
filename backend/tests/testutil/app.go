@@ -73,7 +73,7 @@ func (r *Result) ErrorCode() string {
 func resetTables(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	rows, err := pool.Query(context.Background(),
-		`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'`)
+		`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('schema_migrations', 'platform_settings')`)
 	require.NoError(t, err)
 	defer rows.Close()
 
@@ -84,9 +84,8 @@ func resetTables(t *testing.T, pool *pgxpool.Pool) {
 		tables = append(tables, name)
 	}
 	rows.Close()
-	if len(tables) == 0 {
-		return
-	}
 	_, err = pool.Exec(context.Background(), "TRUNCATE "+strings.Join(tables, ", ")+" RESTART IDENTITY CASCADE")
+	require.NoError(t, err)
+	_, err = pool.Exec(context.Background(), `UPDATE platform_settings SET fee_basis_points = 500`)
 	require.NoError(t, err)
 }
