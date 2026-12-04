@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ticketing/application/auth"
+	"ticketing/application/booking"
 	"ticketing/application/event"
 	"ticketing/application/organizer"
 	"ticketing/application/tickettype"
@@ -27,11 +28,15 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 	organizers := repository.NewOrganizerRepository(pool)
 	events := repository.NewEventRepository(pool)
 	ticketTypes := repository.NewTicketTypeRepository(pool)
+	bookings := repository.NewBookingRepository(pool)
+	payments := repository.NewPaymentRepository(pool)
+	tickets := repository.NewTicketRepository(pool)
 
 	authService := auth.NewService(users, security.PasswordHasher{}, tokens)
 	organizerService := organizer.NewService(organizers, users, authService, tx)
 	eventService := event.NewService(events)
 	ticketTypeService := tickettype.NewService(events, ticketTypes)
+	bookingService := booking.NewService(events, ticketTypes, bookings, payments, tickets, tx)
 
 	return router.New(router.Deps{
 		Verifier:   tokens,
@@ -39,5 +44,6 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 		Organizer:  handler.NewOrganizerHandler(organizerService),
 		Event:      handler.NewEventHandler(eventService),
 		TicketType: handler.NewTicketTypeHandler(ticketTypeService),
+		Booking:    handler.NewBookingHandler(bookingService),
 	})
 }
