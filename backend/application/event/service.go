@@ -68,7 +68,7 @@ func (s *Service) Get(ctx context.Context, p domain.Principal, id uuid.UUID) (*d
 	if err != nil {
 		return nil, err
 	}
-	if e.Status != domain.EventPublished && !canManage(p, e) {
+	if !e.VisibleTo(p) {
 		return nil, shared.NotFound("event not found")
 	}
 	return e, nil
@@ -105,7 +105,7 @@ func (s *Service) Cancel(ctx context.Context, p domain.Principal, id uuid.UUID) 
 	if err != nil {
 		return nil, err
 	}
-	if !canManage(p, e) {
+	if !e.ManagedBy(p) {
 		return nil, shared.Forbidden("you cannot modify this event")
 	}
 	return s.transition(ctx, e, e.Cancel)
@@ -146,10 +146,6 @@ func (s *Service) transition(ctx context.Context, e *domain.Event, change func()
 		return nil, err
 	}
 	return e, nil
-}
-
-func canManage(p domain.Principal, e *domain.Event) bool {
-	return p.Role == domain.RoleAdmin || e.OrganizerID == p.UserID
 }
 
 func apply(e *domain.Event, in UpdateInput) {
