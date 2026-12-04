@@ -27,6 +27,16 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_HOST: backend:8080
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
   backend-tests:
     build:
       context: ./backend
@@ -37,6 +47,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  frontend-tests:
+    build:
+      context: ./frontend
+      target: test
+    profiles: ["test"]
 
 volumes:
   pgdata:
