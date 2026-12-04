@@ -64,3 +64,8 @@ type TicketRepository interface {
 	List(ctx context.Context, q TicketQuery, page shared.Page) (shared.Paged[TicketView], error)
 	FindView(ctx context.Context, id uuid.UUID) (*TicketView, error)
 }
+
+// HeldBy reports whether p is the person the ticket was sold to or the POS account that sold it.
+func (t *TicketView) HeldBy(p Principal) bool {
+	return (t.AttendeeID != nil && *t.AttendeeID == p.UserID) || (t.SoldBy != nil && *t.SoldBy == p.UserID)
+}
