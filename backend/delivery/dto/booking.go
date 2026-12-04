@@ -93,3 +93,9 @@ func NewBookingResponse(b domain.Booking) BookingResponse {
 	}
 	return res
 }
+
+type CreatePOSSaleRequest struct {
+	EventID      uuid.UUID            `json:"event_id" binding:"required"`
+	Items        []BookingItemRequest `json:"items" binding:"required,min=1,max=20,dive"`
+	CustomerName string               `json:"customer_name" binding:"max=100"`
+}
