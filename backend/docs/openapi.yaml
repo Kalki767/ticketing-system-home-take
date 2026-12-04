@@ -1,0 +1,770 @@
+openapi: 3.0.3
+info:
+  title: Ticket Sales and Event Booking API
+  version: 1.0.0
+  description: >
+    REST API for events, ticket sales (online and point of sale), QR tickets, check-in, ledger and payouts.
+    All money amounts are integer cents. Every endpoint except health, register and login needs a bearer token.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+tags:
+  - {name: Auth}
+  - {name: Events}
+  - {name: Ticket types}
+  - {name: Bookings}
+  - {name: Tickets}
+  - {name: Point of sale}
+  - {name: Organizer}
+  - {name: Admin}
+  - {name: Dashboard}
+paths:
+  /api/health/:
+    get:
+      summary: Liveness check
+      security: []
+      responses:
+        "200": {description: OK}
+  /api/auth/register/:
+    post:
+      tags: [Auth]
+      summary: Register an attendee
+      security: []
+      requestBody: {$ref: "#/components/requestBodies/Register"}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Session"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/auth/register-organizer/:
+    post:
+      tags: [Auth]
+      summary: Register an organizer (pending administrator approval)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, full_name, organization_name]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string, minLength: 8, maxLength: 72}
+                full_name: {type: string}
+                organization_name: {type: string}
+                phone: {type: string}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Organizer"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/auth/login/:
+    post:
+      tags: [Auth]
+      summary: Authenticate a user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Session"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {description: Account pending approval or rejected, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+  /api/auth/me/:
+    get:
+      tags: [Auth]
+      summary: Retrieve the current user
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+  /api/dashboard/:
+    get:
+      tags: [Dashboard]
+      summary: Role-specific dashboard (only the section for the caller's role is present)
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Dashboard"}}}}
+  /api/events/:
+    get:
+      tags: [Events]
+      summary: List published upcoming events
+      parameters:
+        - {name: q, in: query, schema: {type: string}, description: Case-insensitive title search}
+        - {name: category, in: query, schema: {$ref: "#/components/schemas/EventCategory"}}
+        - {name: from, in: query, schema: {type: string, format: date}, description: Events starting on or after this date}
+        - {name: to, in: query, schema: {type: string, format: date}, description: Events starting on or before this date}
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/EventPage"}}}}
+    post:
+      tags: [Events]
+      summary: Create an event (organizer)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/EventInput"}}}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Event"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /api/events/{id}/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    get:
+      tags: [Events]
+      summary: Retrieve event details (drafts only for the owner and administrators)
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Event"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+    patch:
+      tags: [Events]
+      summary: Update an event (owner)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/EventInput"}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Event"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/events/{id}/publish/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Events]
+      summary: Publish a draft event (owner)
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Event"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/events/{id}/cancel/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Events]
+      summary: Cancel an event (owner or administrator)
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Event"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/events/{id}/ticket-types/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    get:
+      tags: [Ticket types]
+      summary: List ticket types with availability
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/TicketType"}}}}}
+    post:
+      tags: [Ticket types]
+      summary: Create a ticket type (event owner)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/TicketTypeInput"}}}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/TicketType"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/ticket-types/{id}/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    patch:
+      tags: [Ticket types]
+      summary: Update a ticket type (event owner)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/TicketTypeInput"}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/TicketType"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+  /api/bookings/:
+    get:
+      tags: [Bookings]
+      summary: List accessible bookings (own, own events, own POS sales, or all for administrators)
+      parameters: [{$ref: "#/components/parameters/Page"}, {$ref: "#/components/parameters/PageSize"}]
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/BookingPage"}}}}
+    post:
+      tags: [Bookings]
+      summary: Create a booking and reserve stock (attendee). The total is computed by the server.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/BookingInput"}}}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Booking"}}}}
+        "409": {description: Not enough tickets or sales closed, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+  /api/bookings/{id}/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    get:
+      tags: [Bookings]
+      summary: Retrieve booking details
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Booking"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/bookings/{id}/cancel/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Bookings]
+      summary: Cancel a pending booking and release its stock (attendee)
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Booking"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/bookings/{id}/payments/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Bookings]
+      summary: Initiate a simulated payment (attendee)
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Payment"}}}}
+        "409": {description: Booking already has an active payment, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+  /api/payments/{id}/simulate/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Bookings]
+      summary: Settle a pending payment exactly once (attendee)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result]
+              properties:
+                result: {type: string, enum: [success, failure]}
+      responses:
+        "200": {description: Booking after settlement, content: {application/json: {schema: {$ref: "#/components/schemas/Booking"}}}}
+        "409": {description: Payment already processed, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+  /api/tickets/:
+    get:
+      tags: [Tickets]
+      summary: List accessible electronic tickets
+      parameters:
+        - {name: booking_id, in: query, schema: {type: string, format: uuid}}
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/TicketPage"}}}}
+  /api/tickets/{id}/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    get:
+      tags: [Tickets]
+      summary: Retrieve a ticket (the secret code is only returned to its holder)
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Ticket"}}}}
+  /api/tickets/{id}/qr/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    get:
+      tags: [Tickets]
+      summary: QR code image encoding only the ticket code (holder only)
+      responses:
+        "200": {description: PNG image, content: {image/png: {schema: {type: string, format: binary}}}}
+  /api/tickets/validate/:
+    post:
+      tags: [Tickets]
+      summary: Validate and check in a ticket (scanner assigned to the event)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: {type: string}
+      responses:
+        "200": {description: Checked in, content: {application/json: {schema: {$ref: "#/components/schemas/Validation"}}}}
+        "403": {description: Scanner not assigned to the ticket's event, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+        "404": {description: Unknown ticket, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+        "409": {description: Already used, cancelled or event cancelled, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+  /api/check-ins/:
+    get:
+      tags: [Tickets]
+      summary: Attendance records (scanner for assigned events, organizer for own events, administrator for all)
+      parameters:
+        - {name: event_id, in: query, schema: {type: string, format: uuid}}
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200": {description: OK}
+  /api/staff/events/:
+    get:
+      tags: [Point of sale]
+      summary: Events assigned to the current POS or scanner account
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Event"}}}}}
+  /api/pos/sales/:
+    get:
+      tags: [Point of sale]
+      summary: List the caller's point-of-sale sales
+      parameters: [{$ref: "#/components/parameters/Page"}, {$ref: "#/components/parameters/PageSize"}]
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/BookingPage"}}}}
+    post:
+      tags: [Point of sale]
+      summary: Record a cash sale for an assigned event (POS account)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: "#/components/schemas/BookingInput"}
+                - type: object
+                  properties:
+                    customer_name: {type: string}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Booking"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/organizer/profile/:
+    get:
+      tags: [Organizer]
+      summary: Retrieve the organizer profile
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Organizer"}}}}
+    patch:
+      tags: [Organizer]
+      summary: Update the organizer profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, organization_name]
+              properties:
+                full_name: {type: string}
+                organization_name: {type: string}
+                phone: {type: string}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Organizer"}}}}
+  /api/organizer/events/:
+    get:
+      tags: [Organizer]
+      summary: List the organizer's own events, including drafts
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [draft, published, cancelled]}}
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/EventPage"}}}}
+  /api/organizer/staff/:
+    get:
+      tags: [Organizer]
+      summary: List POS and scanner accounts
+      parameters:
+        - {name: role, in: query, schema: {type: string, enum: [pos, scanner]}}
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200": {description: OK}
+    post:
+      tags: [Organizer]
+      summary: Create a POS or scanner account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, full_name, role]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string, minLength: 8}
+                full_name: {type: string}
+                role: {type: string, enum: [pos, scanner]}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Staff"}}}}
+  /api/organizer/staff/{id}/events/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    put:
+      tags: [Organizer]
+      summary: Replace the events a staff account is assigned to (own events only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event_ids: {type: array, items: {type: string, format: uuid}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Staff"}}}}
+  /api/organizer/balance/:
+    get:
+      tags: [Organizer]
+      summary: Retrieve the organizer balance
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Balance"}}}}
+  /api/organizer/transactions/:
+    get:
+      tags: [Organizer]
+      summary: Ledger history (sales, platform fees, payouts)
+      parameters: [{$ref: "#/components/parameters/Page"}, {$ref: "#/components/parameters/PageSize"}]
+      responses:
+        "200": {description: OK}
+  /api/organizer/payout-accounts/:
+    get:
+      tags: [Organizer]
+      summary: List payout accounts (numbers are masked)
+      responses:
+        "200": {description: OK}
+    post:
+      tags: [Organizer]
+      summary: Add a payout account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bank_name, account_name, account_number]
+              properties:
+                bank_name: {type: string}
+                account_name: {type: string}
+                account_number: {type: string}
+      responses:
+        "201": {description: Created}
+  /api/organizer/payouts/:
+    get:
+      tags: [Organizer]
+      summary: List the organizer's payout requests
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [pending, approved, rejected]}}
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/PayoutPage"}}}}
+    post:
+      tags: [Organizer]
+      summary: Submit a payout request (cannot exceed the available balance)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payout_account_id, amount_cents]
+              properties:
+                payout_account_id: {type: string, format: uuid}
+                amount_cents: {type: integer, format: int64, minimum: 1}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Payout"}}}}
+        "409": {description: Amount exceeds available balance, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+  /api/admin/organizers/:
+    get:
+      tags: [Admin]
+      summary: List organizer registrations
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [pending, active, rejected]}}
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200": {description: OK}
+  /api/admin/organizers/{id}/approve/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Admin]
+      summary: Approve a pending organizer
+      responses:
+        "204": {description: Approved}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/admin/organizers/{id}/reject/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Admin]
+      summary: Reject a pending organizer
+      responses:
+        "204": {description: Rejected}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/admin/events/:
+    get:
+      tags: [Admin]
+      summary: List all events
+      parameters: [{$ref: "#/components/parameters/Page"}, {$ref: "#/components/parameters/PageSize"}]
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/EventPage"}}}}
+  /api/admin/balances/:
+    get:
+      tags: [Admin]
+      summary: Financial summary for every organizer
+      parameters: [{$ref: "#/components/parameters/Page"}, {$ref: "#/components/parameters/PageSize"}]
+      responses:
+        "200": {description: OK}
+  /api/admin/settings/:
+    get:
+      tags: [Admin]
+      summary: Retrieve platform settings
+      responses:
+        "200": {description: OK}
+    put:
+      tags: [Admin]
+      summary: Configure the platform fee (applies to future sales)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fee_basis_points]
+              properties:
+                fee_basis_points: {type: integer, minimum: 0, maximum: 10000, description: "500 = 5.00%"}
+      responses:
+        "200": {description: OK}
+  /api/admin/payouts/:
+    get:
+      tags: [Admin]
+      summary: List all payout requests
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [pending, approved, rejected]}}
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/PayoutPage"}}}}
+  /api/admin/payouts/{id}/approve/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Admin]
+      summary: Approve a payout request and debit the organizer ledger (exactly once)
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {notes: {type: string}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Payout"}}}}
+        "409": {description: Already reviewed, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+  /api/admin/payouts/{id}/reject/:
+    parameters: [{$ref: "#/components/parameters/Id"}]
+    post:
+      tags: [Admin]
+      summary: Reject a payout request (balance unchanged)
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {notes: {type: string}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Payout"}}}}
+        "409": {$ref: "#/components/responses/Error"}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    Page: {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+    PageSize: {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+  requestBodies:
+    Register:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password, full_name]
+            properties:
+              email: {type: string, format: email}
+              password: {type: string, minLength: 8, maxLength: 72}
+              full_name: {type: string}
+  responses:
+    Error:
+      description: Error
+      content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}
+  schemas:
+    ErrorBody:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: {type: string, enum: [invalid_request, unauthorized, forbidden, not_found, conflict, internal_error]}
+            message: {type: string}
+    User:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string}
+        full_name: {type: string}
+        role: {type: string, enum: [admin, organizer, attendee, pos, scanner]}
+        status: {type: string, enum: [pending, active, rejected]}
+    Session:
+      type: object
+      properties:
+        token: {type: string}
+        user: {$ref: "#/components/schemas/User"}
+    Organizer:
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            organization_name: {type: string}
+            phone: {type: string}
+    Staff:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string}
+        full_name: {type: string}
+        role: {type: string, enum: [pos, scanner]}
+        event_ids: {type: array, items: {type: string, format: uuid}}
+    EventCategory: {type: string, enum: [concert, conference, workshop, sports, other]}
+    EventInput:
+      type: object
+      required: [title, category, venue, starts_at, ends_at]
+      properties:
+        title: {type: string}
+        description: {type: string}
+        category: {$ref: "#/components/schemas/EventCategory"}
+        venue: {type: string}
+        image_url: {type: string, format: uri}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+    Event:
+      allOf:
+        - $ref: "#/components/schemas/EventInput"
+        - type: object
+          properties:
+            id: {type: string, format: uuid}
+            organizer_id: {type: string, format: uuid}
+            status: {type: string, enum: [draft, published, cancelled]}
+    EventPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/Event"}}
+        total: {type: integer}
+        page: {type: integer}
+        page_size: {type: integer}
+    TicketTypeInput:
+      type: object
+      required: [name, price_cents, total_quantity, sale_starts_at, sale_ends_at, max_per_purchase]
+      properties:
+        name: {type: string}
+        price_cents: {type: integer, format: int64, minimum: 0}
+        total_quantity: {type: integer, minimum: 1}
+        sale_starts_at: {type: string, format: date-time}
+        sale_ends_at: {type: string, format: date-time}
+        max_per_purchase: {type: integer, minimum: 1}
+    TicketType:
+      allOf:
+        - $ref: "#/components/schemas/TicketTypeInput"
+        - type: object
+          properties:
+            id: {type: string, format: uuid}
+            event_id: {type: string, format: uuid}
+            sold_quantity: {type: integer}
+            available_quantity: {type: integer}
+    BookingInput:
+      type: object
+      required: [event_id, items]
+      properties:
+        event_id: {type: string, format: uuid}
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [ticket_type_id, quantity]
+            properties:
+              ticket_type_id: {type: string, format: uuid}
+              quantity: {type: integer, minimum: 1}
+    Payment:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        booking_id: {type: string, format: uuid}
+        method: {type: string, enum: [online_simulated, cash]}
+        status: {type: string, enum: [pending, succeeded, failed]}
+        amount_cents: {type: integer, format: int64}
+        created_at: {type: string, format: date-time}
+    Booking:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        reference: {type: string}
+        event_id: {type: string, format: uuid}
+        event_title: {type: string}
+        channel: {type: string, enum: [online, pos]}
+        status: {type: string, enum: [pending, confirmed, cancelled]}
+        total_cents: {type: integer, format: int64}
+        customer_name: {type: string}
+        payment: {allOf: [{$ref: "#/components/schemas/Payment"}], nullable: true}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              ticket_type_id: {type: string, format: uuid}
+              ticket_type_name: {type: string}
+              quantity: {type: integer}
+              unit_price_cents: {type: integer, format: int64}
+              subtotal_cents: {type: integer, format: int64}
+        created_at: {type: string, format: date-time}
+    BookingPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/Booking"}}
+        total: {type: integer}
+        page: {type: integer}
+        page_size: {type: integer}
+    Ticket:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: string}
+        code: {type: string, description: Present only for the ticket holder}
+        status: {type: string, enum: [valid, used, cancelled]}
+        booking_id: {type: string, format: uuid}
+        booking_reference: {type: string}
+        event_id: {type: string, format: uuid}
+        event_title: {type: string}
+        venue: {type: string}
+        starts_at: {type: string, format: date-time}
+        ticket_type_name: {type: string}
+    TicketPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/Ticket"}}
+        total: {type: integer}
+        page: {type: integer}
+        page_size: {type: integer}
+    Validation:
+      type: object
+      properties:
+        result: {type: string, enum: [checked_in]}
+        checked_in_at: {type: string, format: date-time}
+        ticket: {$ref: "#/components/schemas/Ticket"}
+    Balance:
+      type: object
+      properties:
+        gross_cents: {type: integer, format: int64}
+        online_sales_cents: {type: integer, format: int64}
+        pos_sales_cents: {type: integer, format: int64}
+        platform_fee_cents: {type: integer, format: int64}
+        net_cents: {type: integer, format: int64}
+        paid_out_cents: {type: integer, format: int64}
+        pending_payout_cents: {type: integer, format: int64}
+        available_cents: {type: integer, format: int64}
+    Payout:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        organizer_id: {type: string, format: uuid}
+        organization_name: {type: string}
+        payout_account_id: {type: string, format: uuid}
+        bank_name: {type: string}
+        account_last4: {type: string}
+        amount_cents: {type: integer, format: int64}
+        status: {type: string, enum: [pending, approved, rejected]}
+        admin_notes: {type: string}
+        reviewed_at: {type: string, format: date-time, nullable: true}
+        created_at: {type: string, format: date-time}
+    PayoutPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/Payout"}}
+        total: {type: integer}
+        page: {type: integer}
+        page_size: {type: integer}
+    Dashboard:
+      type: object
+      properties:
+        role: {type: string}
+        organizer: {type: object, description: Present for organizers}
+        admin: {type: object, description: Present for administrators}
+        attendee: {type: object}
+        pos: {type: object}
+        scanner: {type: object}
