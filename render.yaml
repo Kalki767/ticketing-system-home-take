@@ -26,8 +26,5 @@ services:
     dockerContext: ./frontend
     dockerfilePath: ./frontend/Dockerfile
     envVars:
-      - key: BACKEND_HOST
-        fromService:
-          type: web
-          name: ticketing-backend
-          property: hostport
+      - key: BACKEND_URL
+        sync: false
