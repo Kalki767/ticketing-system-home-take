@@ -96,6 +96,14 @@ func (r *TicketRepository) FindView(ctx context.Context, id uuid.UUID) (*domain.
 	return v, err
 }
 
+func (r *TicketRepository) FindViewByCode(ctx context.Context, code string) (*domain.TicketView, error) {
+	v, err := scanTicketView(database.Executor(ctx, r.pool).QueryRow(ctx, ticketViewSelect+` WHERE t.code = $1`, code))
+	if isNoRows(err) {
+		return nil, shared.NotFound("ticket not recognised")
+	}
+	return v, err
+}
+
 func scanTicketView(row pgx.Row) (*domain.TicketView, error) {
 	var v domain.TicketView
 	err := row.Scan(&v.ID, &v.Number, &v.Code, &v.BookingID, &v.TicketTypeID, &v.EventID, &v.Status, &v.CreatedAt,

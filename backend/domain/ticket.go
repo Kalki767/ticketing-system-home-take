@@ -63,6 +63,7 @@ type TicketRepository interface {
 	CreateMany(ctx context.Context, tickets []Ticket) error
 	List(ctx context.Context, q TicketQuery, page shared.Page) (shared.Paged[TicketView], error)
 	FindView(ctx context.Context, id uuid.UUID) (*TicketView, error)
+	FindViewByCode(ctx context.Context, code string) (*TicketView, error)
 }
 
 // HeldBy reports whether p is the person the ticket was sold to or the POS account that sold it.
