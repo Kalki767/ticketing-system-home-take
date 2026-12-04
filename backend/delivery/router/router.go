@@ -17,6 +17,7 @@ type Deps struct {
 	Booking    *handler.BookingHandler
 	Ticket     *handler.TicketHandler
 	Staff      *handler.StaffHandler
+	POS        *handler.POSHandler
 }
 
 func New(d Deps) *gin.Engine {
@@ -55,6 +56,10 @@ func New(d Deps) *gin.Engine {
 	authed.GET("/tickets/:id/qr/", d.Ticket.QRCode)
 
 	authed.GET("/staff/events/", middleware.RequireRole(domain.RolePOS, domain.RoleScanner), d.Staff.AssignedEvents)
+
+	pos := authed.Group("/pos", middleware.RequireRole(domain.RolePOS))
+	pos.POST("/sales/", d.POS.Sell)
+	pos.GET("/sales/", d.POS.List)
 
 	organizer := authed.Group("/organizer", middleware.RequireRole(domain.RoleOrganizer))
 	organizer.GET("/profile/", d.Organizer.Profile)
