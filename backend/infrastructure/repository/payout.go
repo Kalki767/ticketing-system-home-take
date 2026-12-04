@@ -13,10 +13,10 @@ import (
 )
 
 const payoutRequestSelect = `
-	SELECT r.id, r.organizer_id, p.organization_name, r.payout_account_id, a.bank_name, right(a.account_number, 4),
+	SELECT r.id, r.organizer_id, COALESCE(p.organization_name, ''), r.payout_account_id, a.bank_name, right(a.account_number, 4),
 	       r.amount_cents, r.status, r.admin_notes, r.reviewed_at, r.created_at
 	FROM payout_requests r
-	JOIN organizer_profiles p ON p.user_id = r.organizer_id
+	LEFT JOIN organizer_profiles p ON p.user_id = r.organizer_id
 	JOIN payout_accounts a ON a.id = r.payout_account_id`
 
 type PayoutRepository struct {
