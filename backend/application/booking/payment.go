@@ -58,7 +58,10 @@ func (s *Service) confirmPayment(ctx context.Context, b *domain.Booking, payment
 	if err := s.bookings.Transition(ctx, b.ID, domain.BookingPending, domain.BookingConfirmed); err != nil {
 		return err
 	}
-	return s.issueTickets(ctx, b)
+	if err := s.issueTickets(ctx, b); err != nil {
+		return err
+	}
+	return s.sales.RecordSale(ctx, b)
 }
 
 func (s *Service) failPayment(ctx context.Context, b *domain.Booking, payment *domain.Payment) error {

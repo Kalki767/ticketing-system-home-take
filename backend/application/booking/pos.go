@@ -42,6 +42,7 @@ func (s *Service) SellPOS(ctx context.Context, p domain.Principal, in POSSaleInp
 		sale = &domain.Booking{
 			Reference:    shared.NewBookingReference(),
 			EventID:      e.ID,
+			OrganizerID:  e.OrganizerID,
 			Channel:      domain.ChannelPOS,
 			SoldBy:       &p.UserID,
 			CustomerName: strings.TrimSpace(in.CustomerName),
@@ -61,7 +62,10 @@ func (s *Service) SellPOS(ctx context.Context, p domain.Principal, in POSSaleInp
 		if err := s.payments.Create(ctx, cash); err != nil {
 			return err
 		}
-		return s.issueTickets(ctx, sale)
+		if err := s.issueTickets(ctx, sale); err != nil {
+			return err
+		}
+		return s.sales.RecordSale(ctx, sale)
 	})
 	if err != nil {
 		return nil, err
