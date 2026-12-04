@@ -113,7 +113,8 @@ Every list and form has loading, empty, error and success states.
 - **Inventory** is reserved with one atomic `UPDATE … WHERE sold_quantity + n <= total_quantity`, with rows locked in a
   stable order, so concurrent buyers can never oversell. Cancelling a pending booking releases its stock.
 - **Payments** are simulated. Settlement is a conditional update on `status = 'pending'`, so a payment is processed
-  exactly once. A booking is confirmed and its tickets are issued in the same transaction.
+  exactly once. Success confirms the booking and issues its tickets in the same transaction; failure cancels the booking
+  and releases the reserved stock.
 - **Tickets** carry a secret code (the only thing encoded in the QR). Check-in is a single statement that flips
   `valid → used` and records the scan, so a ticket can only be admitted once, even under concurrent scans.
 - **Money** is stored as integer cents everywhere. The platform fee is a percentage in basis points (default 5%),

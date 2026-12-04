@@ -217,7 +217,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/Id"}]
     post:
       tags: [Bookings]
-      summary: Settle a pending payment exactly once (attendee)
+      summary: Settle a pending payment exactly once (attendee). Success confirms the booking and issues tickets; failure cancels it and releases the stock.
       requestBody:
         required: true
         content:
