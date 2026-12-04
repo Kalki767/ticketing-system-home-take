@@ -63,7 +63,7 @@ func (e *Event) ManagedBy(p Principal) bool {
 }
 
 func (e *Event) VisibleTo(p Principal) bool {
-	return e.Status == EventPublished || e.ManagedBy(p)
+	return e.Status != EventDraft || e.ManagedBy(p)
 }
 
 func (e *Event) ValidateSchedule() error {
