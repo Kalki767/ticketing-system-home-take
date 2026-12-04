@@ -4,11 +4,18 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"time"
 
+	"ticketing/application/auth"
 	"ticketing/config"
+	"ticketing/delivery/handler"
 	"ticketing/delivery/router"
 	"ticketing/infrastructure/database"
+	"ticketing/infrastructure/repository"
+	"ticketing/infrastructure/security"
 )
+
+const tokenTTL = 24 * time.Hour
 
 func main() {
 	if err := run(); err != nil {
@@ -31,5 +38,12 @@ func run() error {
 	}
 	defer pool.Close()
 
-	return router.New().Run(":" + cfg.Port)
+	tokens := security.NewTokenService(cfg.JWTSecret, tokenTTL)
+	authService := auth.NewService(repository.NewUserRepository(pool), security.PasswordHasher{}, tokens)
+
+	engine := router.New(router.Deps{
+		Verifier: tokens,
+		Auth:     handler.NewAuthHandler(authService),
+	})
+	return engine.Run(":" + cfg.Port)
 }
