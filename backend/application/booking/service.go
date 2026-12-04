@@ -23,6 +23,21 @@ type CreateInput struct {
 	Lines   []Line
 }
 
+type SaleRecorder interface {
+	RecordSale(ctx context.Context, b *domain.Booking) error
+}
+
+type Deps struct {
+	Events   domain.EventRepository
+	Types    domain.TicketTypeRepository
+	Bookings domain.BookingRepository
+	Payments domain.PaymentRepository
+	Tickets  domain.TicketRepository
+	Staff    domain.StaffRepository
+	Sales    SaleRecorder
+	Tx       domain.Transactor
+}
+
 type Service struct {
 	events   domain.EventRepository
 	types    domain.TicketTypeRepository
@@ -30,19 +45,15 @@ type Service struct {
 	payments domain.PaymentRepository
 	tickets  domain.TicketRepository
 	staff    domain.StaffRepository
+	sales    SaleRecorder
 	tx       domain.Transactor
 }
 
-func NewService(
-	events domain.EventRepository,
-	types domain.TicketTypeRepository,
-	bookings domain.BookingRepository,
-	payments domain.PaymentRepository,
-	tickets domain.TicketRepository,
-	staff domain.StaffRepository,
-	tx domain.Transactor,
-) *Service {
-	return &Service{events: events, types: types, bookings: bookings, payments: payments, tickets: tickets, staff: staff, tx: tx}
+func NewService(d Deps) *Service {
+	return &Service{
+		events: d.Events, types: d.Types, bookings: d.Bookings, payments: d.Payments,
+		tickets: d.Tickets, staff: d.Staff, sales: d.Sales, tx: d.Tx,
+	}
 }
 
 func (s *Service) Create(ctx context.Context, p domain.Principal, in CreateInput) (*domain.Booking, error) {
