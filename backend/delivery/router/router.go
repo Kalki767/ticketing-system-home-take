@@ -12,6 +12,7 @@ type Deps struct {
 	Verifier  middleware.TokenVerifier
 	Auth      *handler.AuthHandler
 	Organizer *handler.OrganizerHandler
+	Event     *handler.EventHandler
 }
 
 func New(d Deps) *gin.Engine {
@@ -27,11 +28,20 @@ func New(d Deps) *gin.Engine {
 	authed := api.Group("", middleware.Authenticate(d.Verifier))
 	authed.GET("/auth/me/", d.Auth.Me)
 
+	authed.GET("/events/", d.Event.List)
+	authed.GET("/events/:id/", d.Event.Get)
+	authed.POST("/events/", middleware.RequireRole(domain.RoleOrganizer), d.Event.Create)
+	authed.PATCH("/events/:id/", middleware.RequireRole(domain.RoleOrganizer), d.Event.Update)
+	authed.POST("/events/:id/publish/", middleware.RequireRole(domain.RoleOrganizer), d.Event.Publish)
+	authed.POST("/events/:id/cancel/", middleware.RequireRole(domain.RoleOrganizer, domain.RoleAdmin), d.Event.Cancel)
+
 	organizer := authed.Group("/organizer", middleware.RequireRole(domain.RoleOrganizer))
 	organizer.GET("/profile/", d.Organizer.Profile)
 	organizer.PATCH("/profile/", d.Organizer.UpdateProfile)
+	organizer.GET("/events/", d.Event.ListOwn)
 
 	admin := authed.Group("/admin", middleware.RequireRole(domain.RoleAdmin))
+	admin.GET("/events/", d.Event.ListAll)
 	admin.GET("/organizers/", d.Organizer.AdminList)
 	admin.POST("/organizers/:id/approve/", d.Organizer.Approve)
 	admin.POST("/organizers/:id/reject/", d.Organizer.Reject)
