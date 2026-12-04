@@ -43,6 +43,10 @@ func Fail(c *gin.Context, err error) {
 	}
 }
 
+func RateLimited(c *gin.Context) {
+	write(c, http.StatusTooManyRequests, "rate_limited", "too many requests, try again later")
+}
+
 func write(c *gin.Context, status int, code, message string) {
 	c.AbortWithStatusJSON(status, errorBody{errorDetail{code, message}})
 }
