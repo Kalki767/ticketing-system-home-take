@@ -11,6 +11,7 @@ CREATE TABLE ticket_types (
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (sold_quantity <= total_quantity),
-    CHECK (sale_ends_at > sale_starts_at),
-    UNIQUE (event_id, name)
+    CHECK (sale_ends_at > sale_starts_at)
 );
+
+CREATE UNIQUE INDEX ticket_types_event_name_idx ON ticket_types (event_id, lower(name));
