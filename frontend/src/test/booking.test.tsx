@@ -31,7 +31,7 @@ function bookingRoutes() {
       const success = (call.body as { result: string }).result === "success";
       booking = {
         ...booking,
-        status: success ? "confirmed" : "pending",
+        status: success ? "confirmed" : "cancelled",
         payment: { ...payment, status: success ? "succeeded" : "failed" },
       };
       return { body: booking };
@@ -61,15 +61,15 @@ describe("online booking and payment", () => {
     expect(screen.getByRole("link", { name: "view my tickets" })).toBeInTheDocument();
   });
 
-  it("lets the attendee retry after a failed payment", async () => {
+  it("explains that a failed payment cancels the booking", async () => {
     mockApi(bookingRoutes());
     renderApp("/bookings/bk-1", "attendee");
 
     await userEvent.click(await screen.findByRole("button", { name: /Pay / }));
     await userEvent.click(await screen.findByRole("button", { name: "Simulate failed payment" }));
 
-    expect(await screen.findByText(/last payment attempt failed/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try payment again" })).toBeInTheDocument();
+    expect(await screen.findByText(/payment failed, so the booking was cancelled/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Pay / })).not.toBeInTheDocument();
   });
 
   it("shows the server message when tickets are no longer available", async () => {
