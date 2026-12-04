@@ -15,6 +15,7 @@ type Deps struct {
 	Event      *handler.EventHandler
 	TicketType *handler.TicketTypeHandler
 	Booking    *handler.BookingHandler
+	Ticket     *handler.TicketHandler
 }
 
 func New(d Deps) *gin.Engine {
@@ -47,6 +48,10 @@ func New(d Deps) *gin.Engine {
 	authed.POST("/bookings/:id/cancel/", attendee, d.Booking.Cancel)
 	authed.POST("/bookings/:id/payments/", attendee, d.Booking.InitiatePayment)
 	authed.POST("/payments/:id/simulate/", attendee, d.Booking.SimulatePayment)
+
+	authed.GET("/tickets/", d.Ticket.List)
+	authed.GET("/tickets/:id/", d.Ticket.Get)
+	authed.GET("/tickets/:id/qr/", d.Ticket.QRCode)
 
 	organizer := authed.Group("/organizer", middleware.RequireRole(domain.RoleOrganizer))
 	organizer.GET("/profile/", d.Organizer.Profile)

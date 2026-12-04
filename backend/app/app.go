@@ -10,10 +10,12 @@ import (
 	"ticketing/application/booking"
 	"ticketing/application/event"
 	"ticketing/application/organizer"
+	"ticketing/application/ticket"
 	"ticketing/application/tickettype"
 	"ticketing/delivery/handler"
 	"ticketing/delivery/router"
 	"ticketing/infrastructure/database"
+	"ticketing/infrastructure/qrcode"
 	"ticketing/infrastructure/repository"
 	"ticketing/infrastructure/security"
 )
@@ -36,6 +38,7 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 	organizerService := organizer.NewService(organizers, users, authService, tx)
 	eventService := event.NewService(events)
 	ticketTypeService := tickettype.NewService(events, ticketTypes)
+	ticketService := ticket.NewService(tickets, qrcode.Renderer{})
 	bookingService := booking.NewService(events, ticketTypes, bookings, payments, tickets, tx)
 
 	return router.New(router.Deps{
@@ -45,5 +48,6 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 		Event:      handler.NewEventHandler(eventService),
 		TicketType: handler.NewTicketTypeHandler(ticketTypeService),
 		Booking:    handler.NewBookingHandler(bookingService),
+		Ticket:     handler.NewTicketHandler(ticketService),
 	})
 }
