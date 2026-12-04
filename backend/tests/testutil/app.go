@@ -22,9 +22,10 @@ type App struct {
 }
 
 type Result struct {
-	Status int
-	body   []byte
-	t      *testing.T
+	Status      int
+	ContentType string
+	body        []byte
+	t           *testing.T
 }
 
 func NewApp(t *testing.T, pool *pgxpool.Pool) *App {
@@ -48,8 +49,10 @@ func (a *App) Request(t *testing.T, method, path, token string, body any) *Resul
 	}
 	rec := httptest.NewRecorder()
 	a.Engine.ServeHTTP(rec, req)
-	return &Result{Status: rec.Code, body: rec.Body.Bytes(), t: t}
+	return &Result{Status: rec.Code, ContentType: rec.Header().Get("Content-Type"), body: rec.Body.Bytes(), t: t}
 }
+
+func (r *Result) Bytes() []byte { return r.body }
 
 func (r *Result) Decode(dst any) {
 	r.t.Helper()
