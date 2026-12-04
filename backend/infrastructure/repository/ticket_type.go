@@ -93,3 +93,22 @@ func scanTicketType(row pgx.Row) (*domain.TicketType, error) {
 	}
 	return &t, nil
 }
+
+func (r *TicketTypeRepository) Reserve(ctx context.Context, id uuid.UUID, quantity int) (int64, error) {
+	var price int64
+	err := database.Executor(ctx, r.pool).QueryRow(ctx,
+		`UPDATE ticket_types
+		 SET sold_quantity = sold_quantity + $2, updated_at = now()
+		 WHERE id = $1 AND sold_quantity + $2 <= total_quantity
+		 RETURNING price_cents`, id, quantity).Scan(&price)
+	if isNoRows(err) {
+		return 0, shared.Conflict("not enough tickets available")
+	}
+	return price, err
+}
+
+func (r *TicketTypeRepository) Release(ctx context.Context, id uuid.UUID, quantity int) error {
+	_, err := database.Executor(ctx, r.pool).Exec(ctx,
+		`UPDATE ticket_types SET sold_quantity = sold_quantity - $2, updated_at = now() WHERE id = $1`, id, quantity)
+	return err
+}
