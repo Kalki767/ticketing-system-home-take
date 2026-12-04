@@ -30,6 +30,8 @@ func New(d Deps) *gin.Engine {
 
 	api := r.Group("/api")
 	api.GET("/health/", handler.Health)
+	api.GET("/docs/", handler.SwaggerUI)
+	api.GET("/docs/openapi.yaml", handler.OpenAPISpec)
 	api.POST("/auth/register/", d.Auth.Register)
 	api.POST("/auth/register-organizer/", d.Organizer.Register)
 	api.POST("/auth/login/", d.Auth.Login)
