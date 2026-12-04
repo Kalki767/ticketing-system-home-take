@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { DownloadButton } from "../../components/DownloadButton";
 import { Card, PageHeader, Pagination, QueryView } from "../../components/ui";
 import { formatMoney } from "../../lib/format";
 import { listBalances } from "./api";
@@ -18,7 +19,12 @@ export function AdminFinancePage() {
           <FeeSettingsForm />
         </Card>
         <Card className="lg:col-span-2">
-          <h2 className="mb-3 font-semibold">Organizer balances</h2>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">Organizer balances</h2>
+            <DownloadButton path="/api/admin/balances/export/" filename="organizer-balances.csv">
+              Export CSV
+            </DownloadButton>
+          </div>
           <QueryView query={query} empty={(d) => d.items.length === 0} emptyText="No organizers yet.">
             {(data) => (
               <>
