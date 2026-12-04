@@ -28,7 +28,6 @@ function PaymentActions({ booking }: { booking: Booking }) {
   return (
     <div className="space-y-3">
       {error && <Alert tone="error">{errorMessage(error)}</Alert>}
-      {payment?.status === "failed" && <Alert tone="error">The last payment attempt failed. You can try again.</Alert>}
       {awaitingResult ? (
         <div className="flex flex-wrap gap-2">
           <Button loading={settle.isPending} onClick={() => settle.mutate("success")}>
@@ -40,7 +39,7 @@ function PaymentActions({ booking }: { booking: Booking }) {
         </div>
       ) : (
         <Button loading={start.isPending} onClick={() => start.mutate()}>
-          {payment ? "Try payment again" : `Pay ${formatMoney(booking.total_cents)}`}
+          Pay {formatMoney(booking.total_cents)}
         </Button>
       )}
       <Button variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate()}>
@@ -96,7 +95,13 @@ export function BookingDetailPage() {
               </Link>
             </Alert>
           )}
-          {b.status === "cancelled" && <Alert tone="error">This booking was cancelled.</Alert>}
+          {b.status === "cancelled" && (
+            <Alert tone="error">
+              {b.payment?.status === "failed"
+                ? "The payment failed, so the booking was cancelled and the tickets were released."
+                : "This booking was cancelled."}
+            </Alert>
+          )}
         </div>
       )}
     </QueryView>
