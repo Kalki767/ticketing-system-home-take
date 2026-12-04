@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -29,6 +30,7 @@ type Result struct {
 func NewApp(t *testing.T, pool *pgxpool.Pool) *App {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
+	gin.DefaultWriter = io.Discard
 	resetTables(t, pool)
 	return &App{Engine: app.NewRouter(pool, "test-secret"), Pool: pool}
 }
