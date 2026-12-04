@@ -19,6 +19,8 @@ type Deps struct {
 	Staff      *handler.StaffHandler
 	POS        *handler.POSHandler
 	CheckIn    *handler.CheckInHandler
+	Finance    *handler.FinanceHandler
+	Payout     *handler.PayoutHandler
 }
 
 func New(d Deps) *gin.Engine {
@@ -69,12 +71,24 @@ func New(d Deps) *gin.Engine {
 	organizer.GET("/profile/", d.Organizer.Profile)
 	organizer.PATCH("/profile/", d.Organizer.UpdateProfile)
 	organizer.GET("/events/", d.Event.ListOwn)
+	organizer.GET("/balance/", d.Finance.Balance)
+	organizer.GET("/transactions/", d.Finance.Transactions)
+	organizer.GET("/payout-accounts/", d.Payout.ListAccounts)
+	organizer.POST("/payout-accounts/", d.Payout.CreateAccount)
+	organizer.GET("/payouts/", d.Payout.ListOwn)
+	organizer.POST("/payouts/", d.Payout.Request)
 	organizer.POST("/staff/", d.Staff.Create)
 	organizer.GET("/staff/", d.Staff.List)
 	organizer.PUT("/staff/:id/events/", d.Staff.SetEvents)
 
 	admin := authed.Group("/admin", middleware.RequireRole(domain.RoleAdmin))
 	admin.GET("/events/", d.Event.ListAll)
+	admin.GET("/balances/", d.Finance.OrganizerBalances)
+	admin.GET("/settings/", d.Finance.GetSettings)
+	admin.PUT("/settings/", d.Finance.UpdateSettings)
+	admin.GET("/payouts/", d.Payout.ListAll)
+	admin.POST("/payouts/:id/approve/", d.Payout.Approve)
+	admin.POST("/payouts/:id/reject/", d.Payout.Reject)
 	admin.GET("/organizers/", d.Organizer.AdminList)
 	admin.POST("/organizers/:id/approve/", d.Organizer.Approve)
 	admin.POST("/organizers/:id/reject/", d.Organizer.Reject)
