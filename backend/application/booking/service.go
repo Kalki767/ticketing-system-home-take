@@ -29,6 +29,7 @@ type Service struct {
 	bookings domain.BookingRepository
 	payments domain.PaymentRepository
 	tickets  domain.TicketRepository
+	staff    domain.StaffRepository
 	tx       domain.Transactor
 }
 
@@ -38,9 +39,10 @@ func NewService(
 	bookings domain.BookingRepository,
 	payments domain.PaymentRepository,
 	tickets domain.TicketRepository,
+	staff domain.StaffRepository,
 	tx domain.Transactor,
 ) *Service {
-	return &Service{events: events, types: types, bookings: bookings, payments: payments, tickets: tickets, tx: tx}
+	return &Service{events: events, types: types, bookings: bookings, payments: payments, tickets: tickets, staff: staff, tx: tx}
 }
 
 func (s *Service) Create(ctx context.Context, p domain.Principal, in CreateInput) (*domain.Booking, error) {

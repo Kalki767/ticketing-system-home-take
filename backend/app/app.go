@@ -42,7 +42,7 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 	ticketTypeService := tickettype.NewService(events, ticketTypes)
 	staffService := staff.NewService(staffAccounts, events, authService, tx)
 	ticketService := ticket.NewService(tickets, qrcode.Renderer{})
-	bookingService := booking.NewService(events, ticketTypes, bookings, payments, tickets, tx)
+	bookingService := booking.NewService(events, ticketTypes, bookings, payments, tickets, staffAccounts, tx)
 
 	return router.New(router.Deps{
 		Verifier:   tokens,
@@ -53,5 +53,6 @@ func NewRouter(pool *pgxpool.Pool, jwtSecret string) *gin.Engine {
 		Booking:    handler.NewBookingHandler(bookingService),
 		Ticket:     handler.NewTicketHandler(ticketService),
 		Staff:      handler.NewStaffHandler(staffService),
+		POS:        handler.NewPOSHandler(bookingService),
 	})
 }
