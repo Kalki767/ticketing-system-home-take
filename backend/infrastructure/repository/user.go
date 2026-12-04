@@ -56,3 +56,22 @@ func scanUser(row pgx.Row) (*domain.User, error) {
 	}
 	return &u, nil
 }
+
+func (r *UserRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status domain.UserStatus) error {
+	return r.exec(ctx, `UPDATE users SET status = $2 WHERE id = $1`, id, status)
+}
+
+func (r *UserRepository) UpdateName(ctx context.Context, id uuid.UUID, fullName string) error {
+	return r.exec(ctx, `UPDATE users SET full_name = $2 WHERE id = $1`, id, fullName)
+}
+
+func (r *UserRepository) exec(ctx context.Context, sql string, args ...any) error {
+	tag, err := database.Executor(ctx, r.pool).Exec(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return shared.NotFound("user not found")
+	}
+	return nil
+}
