@@ -159,7 +159,8 @@ List endpoints accept `page` and `page_size` (default 20, max 100).
 
 - **Rate limiting:** in-memory, per client IP: 300 requests per minute overall and 10 per minute on login and registration.
   Excess requests get `429` with a `Retry-After` header. `X-Forwarded-For` is trusted only from private network ranges
-  (the bundled nginx and Render's private network). The limiter is per API instance, so scaling out would need a shared store.
+  (the bundled nginx). The limiter is per API instance, so scaling out would need a shared store. Behind Render's public proxy
+  chain every visitor shares one bucket, so the login limit is global on that deployment.
 - **CSV export:** `GET /api/organizer/transactions/export/` (organizer ledger) and `GET /api/admin/balances/export/`
   (all organizers). Both are also available as "Export CSV" buttons on the Finance pages. Text cells that could be read
   as spreadsheet formulas are escaped.
@@ -167,16 +168,18 @@ List endpoints accept `page` and `page_size` (default 20, max 100).
 ## Deployment
 
 **Render (included).** `render.yaml` defines the database, the API and the frontend. In Render choose
-*New → Blueprint*, point it at this repository and apply. `JWT_SECRET` is generated and `DATABASE_URL` is wired automatically;
-the frontend finds the API through the private network. To load demo data or an administrator into the hosted database,
+*New → Blueprint*, point it at this repository and apply. `JWT_SECRET` is generated and `DATABASE_URL` is wired automatically.
+Once the API is live, set `BACKEND_URL` on the frontend to the API's public URL (for example
+`https://ticketing-backend-xxxx.onrender.com`) and redeploy it; free services cannot be reached over Render's private network.
+To load demo data or an administrator into the hosted database,
 run the commands from your machine against the database's *external* connection string:
 
 ```bash
-docker compose run --rm -e DATABASE_URL='<external-connection-string>' -e JWT_SECRET=x backend seed
+docker compose run --rm --no-deps -e DATABASE_URL='<external-connection-string>' -e JWT_SECRET=x backend seed
 ```
 
 **Railway.** Create a Postgres plugin and two services from the `backend` and `frontend` directories (each has a Dockerfile).
-Set `DATABASE_URL` (reference the plugin) and `JWT_SECRET` on the backend, and `BACKEND_HOST=<backend private host>:<port>` on the frontend.
+Set `DATABASE_URL` (reference the plugin) and `JWT_SECRET` on the backend, and `BACKEND_URL=<backend URL>` on the frontend.
 
 **VPS.** Install Docker, clone, create `.env` with a strong `JWT_SECRET`, run `docker compose up -d --build`, and put a TLS
 reverse proxy (Caddy or nginx) in front of port 3000.
