@@ -30,3 +30,18 @@ type Paged[T any] struct {
 	Total int
 	Page  Page
 }
+
+// All walks every page of a paginated query and returns the combined items.
+func All[T any](fetch func(Page) (Paged[T], error)) ([]T, error) {
+	var items []T
+	for page := NewPage(1, MaxPageSize); ; page = NewPage(page.Number+1, MaxPageSize) {
+		result, err := fetch(page)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, result.Items...)
+		if len(items) >= result.Total || len(result.Items) == 0 {
+			return items, nil
+		}
+	}
+}

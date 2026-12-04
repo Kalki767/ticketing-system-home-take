@@ -51,3 +51,15 @@ func (s *Service) SetFeeBasisPoints(ctx context.Context, basisPoints int) error 
 	}
 	return s.settings.SetFeeBasisPoints(ctx, basisPoints)
 }
+
+func (s *Service) AllTransactions(ctx context.Context, p domain.Principal) ([]domain.Transaction, error) {
+	return shared.All(func(page shared.Page) (shared.Paged[domain.Transaction], error) {
+		return s.ledger.Transactions(ctx, p.UserID, page)
+	})
+}
+
+func (s *Service) AllOrganizerBalances(ctx context.Context) ([]domain.OrganizerBalance, error) {
+	return shared.All(func(page shared.Page) (shared.Paged[domain.OrganizerBalance], error) {
+		return s.ledger.OrganizerBalances(ctx, page)
+	})
+}
