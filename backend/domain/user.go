@@ -39,4 +39,6 @@ type UserRepository interface {
 	Create(ctx context.Context, u *User) error
 	FindByID(ctx context.Context, id uuid.UUID) (*User, error)
 	FindByEmail(ctx context.Context, email string) (*User, error)
+	UpdateStatus(ctx context.Context, id uuid.UUID, status UserStatus) error
+	UpdateName(ctx context.Context, id uuid.UUID, fullName string) error
 }
