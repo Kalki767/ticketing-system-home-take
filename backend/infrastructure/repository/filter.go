@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// filter builds a WHERE clause with numbered placeholders.
 type filter struct {
 	conds []string
 	args  []any

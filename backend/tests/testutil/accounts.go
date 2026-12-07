@@ -21,7 +21,6 @@ type Account struct {
 	Token string
 }
 
-// Account inserts an active user with the given role and signs them in.
 func (a *App) Account(t *testing.T, role domain.Role) Account {
 	t.Helper()
 	user := a.createUser(t, role, domain.UserActive)

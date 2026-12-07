@@ -16,7 +16,6 @@ type POSSaleInput struct {
 	CustomerName string
 }
 
-// SellPOS records a cash sale made by an assigned point-of-sale account.
 func (s *Service) SellPOS(ctx context.Context, p domain.Principal, in POSSaleInput) (*domain.Booking, error) {
 	e, err := s.events.FindByID(ctx, in.EventID)
 	if err != nil {

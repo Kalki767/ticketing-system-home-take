@@ -16,7 +16,6 @@ func NewService(ledger domain.LedgerRepository, settings domain.SettingsReposito
 	return &Service{ledger: ledger, settings: settings}
 }
 
-// RecordSale books a confirmed sale and its platform fee to the organizer's ledger.
 func (s *Service) RecordSale(ctx context.Context, b *domain.Booking) error {
 	basisPoints, err := s.settings.FeeBasisPoints(ctx)
 	if err != nil {

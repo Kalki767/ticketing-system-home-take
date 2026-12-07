@@ -12,7 +12,6 @@ import (
 	"ticketing/infrastructure/database"
 )
 
-// SetupDatabase creates a throwaway migrated database and returns a pool to it.
 func SetupDatabase(ctx context.Context, adminURL string) (*pgxpool.Pool, func(), error) {
 	admin, err := database.Connect(ctx, adminURL)
 	if err != nil {
